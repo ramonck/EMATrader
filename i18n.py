@@ -6,6 +6,7 @@ from string import Formatter
 LANGUAGES = {"pt": "Português", "en": "English", "es": "Español"}
 
 MESSAGES = {
+    "Entrada adiada por reversão contrária": ("Entry deferred by an opposing reversal", "Entrada aplazada por un giro contrario"),
     "Ver P&L privado": ("View private P&L", "Ver P&L privado"),
     "P&L privado": ("Private P&L", "P&L privado"),
     "P&L das posições abertas": ("Open position P&L", "P&L de posiciones abiertas"),

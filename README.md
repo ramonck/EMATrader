@@ -82,7 +82,7 @@ python -m unittest -v
 
 ## Backtest de BTC perpétuo na Lighter · seis meses
 
-**ROI simulado de +454,91%**, com 163 operações fechadas e queda máxima de 82,04% nos fechamentos de 15 min. O backtest usa exclusivamente candles do BTC perpétuo da Lighter Mainnet, de 24/05 a 24/11/2026 às 00h de Brasília, com a regra de produção da v0.1.14.
+**ROI simulado de +478,40%**, com 160 operações fechadas e queda máxima de 80,05% nos fechamentos de 15 min. O backtest usa exclusivamente candles do BTC perpétuo da Lighter Mainnet, de 24/05 a 24/11/2026 às 00h de Brasília, com a regra de produção com filtro de entrada.
 
 Premissas de US$ 100 de saldo inicial e margem base, 10× de alavancagem, reinvestimento e custo fixo simulado de 0,05% por lado. O cenário deixa a trava de perda desativada. O modelo usa preços de abertura de candle para execução e deixa funding, slippage e liquidação fora do cálculo. [Premissas e reprodução](knowledge/pt/BACKTEST.md)
 

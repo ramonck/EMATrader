@@ -61,7 +61,7 @@
       <div class="rule-grid">
         <article class="rule"><span class="rule-mark" aria-hidden="true">15m</span><h3 data-i="ruleA">Identifica a direção</h3><p data-i="ruleAText">Calcula a faixa EMA de máximas e mínimas Heikin Ashi. A faixa neutra preserva a direção anterior.</p></article>
         <article class="rule"><span class="rule-mark" aria-hidden="true">1h</span><h3 data-i="ruleB">Confirma a saída do short</h3><p data-i="ruleBText">A virada para long exige tendência de alta na última hora fechada e fechamento real de 15 min acima da abertura e da faixa superior.</p></article>
-        <article class="rule"><span class="rule-mark" aria-hidden="true">EMA</span><h3 data-i="ruleC">Executa pela Lighter</h3><p data-i="ruleCText">A virada de long para short segue a faixa de 15 min. Na automação, o robô confirma o fechamento da posição antes de abrir a direção inversa.</p></article>
+        <article class="rule"><span class="rule-mark" aria-hidden="true">EMA</span><h3 data-i="ruleC">Executa pela Lighter</h3><p data-i="ruleCText">O fechamento segue a EMA. Se houver reversão contrária recente, o robô adia a entrada e reavalia a faixa de 15 min.</p></article>
       </div>
     </section>
 
@@ -74,9 +74,9 @@
           <a class="text-link" href="https://github.com/ramonck/EMATrader/blob/main/knowledge/pt/BACKTEST.md" data-doc="BACKTEST" data-i="method">Ver premissas e reprodução</a>
         </div>
         <dl class="metrics">
-          <div class="roi"><dt data-i="roi">ROI simulado</dt><dd data-i="roiNumber">+454,91%</dd></div>
-          <div><dt data-i="drawdown">Queda máxima</dt><dd data-i="drawdownNumber">82,04%</dd></div>
-          <div><dt data-i="trades">Operações fechadas</dt><dd>163</dd></div>
+          <div class="roi"><dt data-i="roi">ROI simulado</dt><dd data-i="roiNumber">+478,40%</dd></div>
+          <div><dt data-i="drawdown">Queda máxima</dt><dd data-i="drawdownNumber">80,05%</dd></div>
+          <div><dt data-i="trades">Operações fechadas</dt><dd>160</dd></div>
         </dl>
         <p class="model-note" data-i="modelNote">A simulação usa somente dados da Lighter e preços de abertura de candle. Funding, slippage e liquidação ficam fora do modelo.</p>
       </div>

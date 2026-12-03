@@ -4,12 +4,13 @@ import asyncio
 import json
 import re
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from itertools import groupby
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 import broker
+from reversal import reversal_signals
 from storage import account_lock, data_root, read, write
 
 STEP = 900_000
@@ -105,6 +106,8 @@ class Signal:
     side: int
     action: str
     short_exit_confirmed: bool = False
+    allow_open: bool = True
+    deferred_from: int | None = None
 
 
 def hourly_trend(candles):
@@ -156,6 +159,31 @@ def ema_scalping(candles, confirmation_bars=1, require_market_close=False, *, tr
     return points
 
 
+def defer_conflicting_entries(candles, points):
+    """Keep EMA exits and wait out a fresh, confirmed opposing reversal before entering."""
+    reversals = dict(reversal_signals(candles, STEP))
+    recent = [None, None]
+    deferred_from = eligible_at = None
+    for point in points:
+        for j, confirmed in enumerate(reversals.get(point.time, ())):
+            if confirmed:
+                recent[j] = point.time
+        if point.action:
+            opposite_at = recent[point.side > 0]
+            deferred_from = eligible_at = None
+            if opposite_at is not None and point.time - opposite_at < 5 * STEP:
+                deferred_from, eligible_at = point.time, opposite_at + 5 * STEP
+                yield replace(point, action="FS" if point.side > 0 else "FL", allow_open=False)
+                continue
+        elif eligible_at is not None and point.time >= eligible_at:
+            origin = deferred_from
+            deferred_from = eligible_at = None
+            if point.band == point.side:
+                yield replace(point, action="AL" if point.side > 0 else "AS", deferred_from=origin)
+                continue
+        yield point
+
+
 def candles_for(symbol, interval=15, network="mainnet"):
     symbol_key(symbol)
     close_step = interval * 60_000
@@ -197,7 +225,10 @@ def protected_request(config, **changes):
 
 def take_signal(points, cursor):
     """After an outage, use the latest confirmed rotation. Grey preserves its direction."""
-    return next((point for point in reversed(points) if point.time > cursor and point.action), None)
+    latest = next((point for point in reversed(points) if point.time > cursor and point.action), None)
+    if latest and latest.deferred_from is not None and latest.deferred_from > cursor:
+        return next((point for point in points if point.time == latest.deferred_from and not point.allow_open), None)
+    return latest
 
 
 class Monitor:
@@ -250,7 +281,7 @@ class Monitor:
         for symbol in watched:
             try:
                 candles = candles_for(symbol, network=network)
-                points = ema_scalping(candles, trend_confirm_short_exit=True)
+                points = list(defer_conflicting_entries(candles, ema_scalping(candles, trend_confirm_short_exit=True)))
                 if not points or now_ms() - points[-1].time > 2 * STEP:
                     raise ValueError("Candles fechados desatualizados.")
                 results[symbol] = candles, points
@@ -287,6 +318,8 @@ class Monitor:
                         result = protected_request(managed, command="rotate", candle=signal.time,
                                                    direction=signal.side, trigger="EMA 15m",
                                                    short_exit_confirmed=signal.short_exit_confirmed,
+                                                   allow_open=signal.allow_open,
+                                                   only_open=signal.deferred_from is not None,
                                                    retry_entry=(signal is self.entry_retry))
                         self.cursor = signal.time
                         self.entry_retry = signal if result.get("retry_entry") else None

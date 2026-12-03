@@ -573,7 +573,9 @@ def gui(profile="DEFAULT", language=None):
                 signal_title.set("  →  ".join(t(SIGNAL_ACTIONS[code]) for code in latest.action.split(" / ")))
                 stamp = time.strftime("%Y-%m-%d %H:%M", time.localtime(latest.time / 1000))
                 details = [t("Último sinal {time}", time=stamp)]
-                if latest != value:
+                if not latest.allow_open:
+                    details.append(t("Entrada adiada por reversão contrária"))
+                elif latest != value:
                     details.append(current)
                 if not monitor.managed:
                     details.append(t("Ordens automáticas desativadas"))

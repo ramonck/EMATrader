@@ -5,10 +5,32 @@ from pathlib import Path
 from unittest.mock import patch
 
 import engine
-from engine import Candle, Monitor, Signal, ema_scalping, take_signal
+from engine import Candle, Monitor, Signal, defer_conflicting_entries, ema_scalping, take_signal
 
 
 class EngineTests(unittest.TestCase):
+    def test_opposing_reversal_defers_opening_and_preserves_close_order_after_gap(self):
+        step = engine.STEP
+        points = [Signal(step, 101, 99, 1, 1, 1, 1, "FS / AL", True)]
+        points.extend(Signal(i * step, 101, 99, 1, 1, 1, 1, "", True) for i in range(2, 7))
+        with patch("engine.reversal_signals", return_value=[(step, (False, True))]):
+            filtered = list(defer_conflicting_entries([], points))
+        close, opening = filtered[0], filtered[-1]
+        self.assertEqual((close.action, close.allow_open), ("FS", False))
+        self.assertFalse(any(point.action for point in filtered[1:-1]))
+        self.assertEqual((opening.action, opening.deferred_from), ("AL", step))
+        self.assertEqual(take_signal(filtered, 0), close)
+        self.assertEqual(take_signal(filtered, step), opening)
+
+    def test_deferred_entry_is_dropped_if_ema_is_neutral_at_confirmation(self):
+        step = engine.STEP
+        points = [Signal(step, 101, 99, -1, -1, -1, -1, "FL / AS"),
+                  Signal(6 * step, 101, 99, 0, 0, 0, -1, ""),
+                  Signal(7 * step, 101, 99, -1, -1, -1, -1, "")]
+        with patch("engine.reversal_signals", return_value=[(step, (True, False))]):
+            filtered = list(defer_conflicting_entries([], points))
+        self.assertEqual([point.action for point in filtered], ["FL", "", ""])
+
     def test_grey_preserves_last_direction(self):
         prices = [100 - i for i in range(35)] + [66] * 10 + [66 + i * 3 for i in range(30)]
         candles = [Candle(i, p, p + 1, p - 1, p, 1) for i, p in enumerate(prices)]
