@@ -7,7 +7,7 @@ from datetime import datetime
 from itertools import groupby
 from pathlib import Path
 
-from engine import STEP, Candle, ema_scalping
+from engine import STEP, Candle, defer_conflicting_entries, ema_scalping
 from broker import next_margin
 
 
@@ -40,7 +40,7 @@ def candles_from_csv(path, input_minutes=5):
 
 
 def replay(candles, start, end, fee, margin_usd=None, leverage=1, compound=False, stop_loss=0, max_account_drawdown=0,
-           confirmation_bars=1, require_market_close=False, trend_confirm_short_exit=False):
+           confirmation_bars=1, require_market_close=False, trend_confirm_short_exit=False, entry_conflict_delay=False):
     if start >= end or start % STEP or end % STEP or not 0 <= fee < 1:
         raise ValueError("Provide aligned start/end times and a valid fee")
     if not candles or candles[0].time > start - 22 * STEP or candles[-1].time < end:
@@ -59,6 +59,8 @@ def replay(candles, start, end, fee, margin_usd=None, leverage=1, compound=False
         raise ValueError("Run the short-exit trend filter separately from other experiments")
     points = ema_scalping(candles, confirmation_bars, require_market_close,
                           trend_confirm_short_exit=trend_confirm_short_exit)
+    if entry_conflict_delay:
+        points = defer_conflicting_entries(candles, points)
     signals = {point.time: point for point in points if point.action}
     starting_value = margin_usd if margin_usd is not None else 1.0
     equity = high_water = starting_value
@@ -101,16 +103,17 @@ def replay(candles, start, end, fee, margin_usd=None, leverage=1, compound=False
         if gap_stop:
             settle(candle.open)
             stops += 1
-        if signal and not gap_stop and (direction or equity > 0 or (margin_usd is not None and not compound)):
+        if (signal and not gap_stop and not (direction and signal.deferred_from is not None)
+                and (direction or equity > 0 or (margin_usd is not None and not compound))):
             if direction:
                 settle(candle.open)
             if compound:
                 order_margin = min(target_margin, max(equity, 0))
             else:
                 order_margin = margin_usd if margin_usd is not None else max(equity, 0)
-            direction = signal.side if order_margin else 0
+            direction = signal.side if order_margin and signal.allow_open else 0
             entry_price = candle.open
-            units = order_margin * leverage / entry_price
+            units = order_margin * leverage / entry_price if direction else 0
 
         final_price = candle.close
         adverse = candle.low if direction > 0 else candle.high
@@ -170,12 +173,14 @@ def main():
                         help="require the raw OHLC close outside the EMA band in the same direction")
     parser.add_argument("--trend-confirm-short-exit", action="store_true",
                         help="on short-to-long turns, require hourly long bias and a bullish raw close above the 15m band")
+    parser.add_argument("--entry-conflict-delay", action="store_true",
+                        help="defer openings following a confirmed opposing reversal")
     args = parser.parse_args()
     with_candles = list(candles_from_csv(args.csv, args.input_minutes))
     result = replay(with_candles, args.start, args.end, args.fee_bps / 10000,
                     args.margin_usd, args.leverage, args.compound, args.stop_loss / 100, args.max_account_drawdown / 100,
                     confirmation_bars=args.confirmation_bars, require_market_close=args.require_market_close,
-                    trend_confirm_short_exit=args.trend_confirm_short_exit)
+                    trend_confirm_short_exit=args.trend_confirm_short_exit, entry_conflict_delay=args.entry_conflict_delay)
     print(json.dumps(result, indent=2))
 
 

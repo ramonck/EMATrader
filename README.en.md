@@ -82,7 +82,7 @@ python -m unittest -v
 
 ## Lighter BTC perpetual backtest · six months
 
-**Simulated ROI of +454.91%**, with 163 closed trades and an 82.04% maximum drawdown at 15-minute closes. The backtest uses only Lighter Mainnet BTC perpetual candles, from 2026-05-24 to 2026-11-24 at 03:00 UTC, with the v0.1.14 production rule.
+**Simulated ROI of +478.40%**, with 160 closed trades and an 80.05% maximum drawdown at 15-minute closes. The backtest uses only Lighter Mainnet BTC perpetual candles, from 2026-05-24 to 2026-11-24 at 03:00 UTC, with the production entry filter.
 
 The simulation uses $100 initial equity and base margin, 10× leverage, reinvestment and a fixed assumed cost of 0.05% per side. The account loss limit is disabled in this scenario. Execution uses candle opening prices. Funding, slippage and liquidation are outside the model. [Assumptions and reproduction](knowledge/en/BACKTEST.md)
 
